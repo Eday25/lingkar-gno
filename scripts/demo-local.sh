@@ -10,7 +10,7 @@ PKG="gno.land/r/g1dp0c4s4q9x6faxtj0rhwkj7jlfnqwy2zpar6l0/lingkar"
 REMOTE="http://127.0.0.1:26658"
 : "${GNOKEY_PASSWORD:?set GNOKEY_PASSWORD}"
 
-(cd realm/lingkar && nohup gnodev local -node-rpc-listener 127.0.0.1:26658 \
+(cd realm/lingkar && nohup gnodev local -empty-blocks -node-rpc-listener 127.0.0.1:26658 \
   -web-listener 127.0.0.1:18888 \
   -add-account lingkar-dev=100000000000ugnot \
   -add-account lingkar-bob=100000000000ugnot \
@@ -24,7 +24,10 @@ call() { # key func send args...
   printf '%s\n' "$GNOKEY_PASSWORD" | gnokey maketx call -insecure-password-stdin \
     -pkgpath "$PKG" -func "$func" "$@" "${sendflag[@]}" \
     -gas-fee 10000ugnot -gas-wanted 10000000 \
-    -chainid dev -remote "$REMOTE" -broadcast "$key" 2>&1 | grep -E '^\(|OK!|EVENTS' | head -3
+    -chainid dev -remote "$REMOTE" -broadcast "$key" > /tmp/lingkar-call.log 2>&1 \
+    || { echo "CALL FAILED:"; tail -5 /tmp/lingkar-call.log; exit 1; }
+  grep -E '^\(|OK!' /tmp/lingkar-call.log || true
+  grep -o '"type":"[A-Za-z]*"' /tmp/lingkar-call.log | sort -u || true
 }
 
 call lingkar-dev   CreateCircle 1000000 -args "Warung Maju" -args 1000000 -args 3 -args 60
